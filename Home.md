@@ -90,3 +90,51 @@ h264parse ! mpegtsmux ! filesink location=testh264.mts
 ```
 **note:**<br>
 Actual fps is very low. Root cause is color conversion(bayer2rgb, videoconvert) bottleneck.
+***
+**reading/writing I2C registers**<br>
+Read a register by setting the register:
+```
+/sys/bus/i2c/devices/0-0036# echo 3002 > ov5647_reg
+/sys/bus/i2c/devices/0-0036# cat ov5647_reg
+ov5647[0x3002]=0x1c
+```
+<br>
+Write a register using regnum=value (in hex):
+```
+/sys/bus/i2c/devices/0-0036# echo 3603=1f > ov5647_reg
+/sys/bus/i2c/devices/0-0036# cat ov5647_reg
+ov5647[0x3603]=0x1f
+```
+**note:**<br>
+Color setting registers are 0x5800~0x583d
+***
+**Etc**<br><br>
+**Camera module version**<br>
+There are a number of vendors selling Raspberry Pi Camera module.<br>
+It is reported that there is camera module which doesn't work on HummingBoard.<br>
+[SainSmart's camera module](http://www.sainsmart.com/raspberry-pi/raspberry-pi-camera-module-board-5mp-webcam-video-1080p-720p.html) works on HummingBoard.
+<br><br>
+
+**imxvpuenc_h264 video quality**<br>
+gstreamer-imx's element imxvpuenc_h264 has "quant-param" option. This option controls video quality and data size.<br>
+When a quant-param value is '0', video quality is the highest.<br>
+
+***
+
+### Link
+* [OV5647 data sheet](http://www.dragonwake.com/download/camera/ov5647/ov5647_full.pdf)
+* [Original patch set](https://community.freescale.com/message/348842#348842)
+* Other Freescale community threads
+ - ["Some Experience When Enable MIPI Camera"](https://community.freescale.com/message/328301)
+ - ["IPU - bayer pattern conversion"](https://community.freescale.com/thread/302769)
+* [GStreamer i.MX6 Pipelines](https://community.freescale.com/docs/DOC-93387)
+* ["[gst-imx] How to use gstreamer on the quad wandboard?"](http://archlinuxarm.org/forum/viewtopic.php?f=45&t=7848)
+* [gstreamer-imx repository](https://github.com/Freescale/gstreamer-imx)
+* [Boundary Devices linux-imx6 kernel tree](https://github.com/boundarydevices/linux-imx6/tree/boundary-imx_3.10.17_1.0.2_ga)
+ - Some patches are cherry-picked from this tree.
+* Raspberry Pi community threads
+ - ["CSI Connector Pinout"](http://www.raspberrypi.org/forums/viewtopic.php?f=43&t=61082)
+ - ["low-level interfacing to OV5647"](http://www.raspberrypi.org/forums/viewtopic.php?t=47798&p=375566)
+* Other OV5647 driver implementations
+ - [Android msm](https://android.googlesource.com/kernel/msm/+/android-msm-hammerhead-3.4-kk-fr2/drivers/media/platform/msm/camera_v1/ov5647_reg.c)
+ - [linux-sunxi](http://dl.linux-sunxi.org/SDK/A80/A80_SDK_20140728_stripped/lichee/linux-3.4/drivers/media/video/sunxi-vfe/device/ov5647_mipi.c)
