@@ -82,14 +82,14 @@ gstreamer-imx's element "imxipuvideotransform" has [issue on processing image la
 Only Motion JPEG 15fps encoding works.<br>
 
 <br>
-1920x1080<br>
+1920x1080 or 1280x960 or 1280x720<br>
 ```
 gst-launch-1.0 v4l2src device="/dev/video0" ! video/x-bayer,width=1920,height=1080,framerate=30/1 ! \
 queue ! bayer2rgb ! queue ! videoconvert ! queue ! imxvpuenc_h264 idr-interval=16 quant-param=15 ! \
 h264parse ! mpegtsmux ! filesink location=testh264.mts
 ```
 **note:**<br>
-Actual fps is very low. Root cause is color conversion(bayer2rgb, videoconvert) bottleneck.
+Actual fps is very low(if captured with 1280x720, a moderate fps is provided). Root cause is color conversion(bayer2rgb, videoconvert) bottleneck.
 ***
 **reading/writing I2C registers**<br>
 Read a register by setting the register:
