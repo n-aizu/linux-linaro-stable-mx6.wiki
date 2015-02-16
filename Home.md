@@ -106,6 +106,7 @@ Write a register using regnum=value (in hex):
 ov5647[0x3603]=0x1f
 ```
 **note:**<br>
+It is necessary to power on pi camera to read/write i2c registers(in other words, It is necessary to start capturing).<br>
 Color setting registers are 0x5800~0x583d
 ***
 **Etc**<br><br>
