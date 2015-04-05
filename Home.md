@@ -13,7 +13,7 @@ Kernel tree for SolidRun's HummingBoard.
 See [official instruction](http://wiki.solid-run.com/Building_the_kernel_and_u-boot_for_the_CuBox-i_and_the_HummingBoard).
 <br><br>
 **note:**<br>
-If you want to increase encoder performance, you should enable CONFIG_MX6_VPU_328M/CONFIG_MX6_VPU_352M.
+If you want to increase encoder performance, you should enable CONFIG_MX6_VPU_328M or CONFIG_MX6_VPU_352M.
 <br>
 i.MX6S/DL -> CONFIG_MX6_VPU_328M  
 i.MX6D/Q -> CONFIG_MX6_VPU_352M  
@@ -50,7 +50,6 @@ On Hummingboard:
     python2 waf install
 
 ### Raspberry Pi Camera usage
-***
 **Capturing**<br>
 
 preparation:<br>
@@ -77,6 +76,7 @@ video/x-raw,format=I420,width=1280,height=960 ! queue ! \
 imxvpuenc_h264 idr-interval=16 quant-param=20 ! h264parse ! mpegtsmux ! filesink location=testh264.mts sync=false
 ```
 **note:**<br>
+Set width/height parametor appropriately(supported width/height are shown below).<br>
 Actual fps is under 30 when resolution is 1920x1080.
 
 parametors)
