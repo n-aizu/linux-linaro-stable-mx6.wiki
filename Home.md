@@ -9,22 +9,132 @@ Kernel tree for SolidRun's HummingBoard.
  - Misc patches are merged
 
 ### Installation
+***Kernel***<br>
 See [official instruction](http://wiki.solid-run.com/Building_the_kernel_and_u-boot_for_the_CuBox-i_and_the_HummingBoard).
+<br><br>
+**note:**<br>
+If you want to increase encoder performance, you should enable CONFIG_MX6_VPU_328M/CONFIG_MX6_VPU_352M.
+<br>
+i.MX6S/DL -> CONFIG_MX6_VPU_328M  
+i.MX6D/Q -> CONFIG_MX6_VPU_352M  
 
-### Raspberry Pi Camera usage
+    CONFIG_MX6_VPU_328M(Prompt: MX6 VPU 328M)  
+    CONFIG_MX6_VPU_352M(Prompt: MX6 VPU 352M)  
+     -> Device Drivers  
+      -> MXC support drivers  
+       -> MXC VPU(Video Processing Unit) support  
+        -> Support for MXC VPU(Video Processing Unit)  
+
+***
+***gstreamer-imx***<br>
+https://github.com/n-aizu/gstreamer-imx.git
+<br>
+branch:picam
+<br>
 Userland example:ArchLinux<br>
 
-***
-
 **Install package**<br>
-``
-pacman -S gstreamer gst-imx gst-plugins-good gst-plugins-bad gst-plugins-base gst-libav gst-vaapi firmware-imx
-``
-<br>
+
+    pacman -S gpu-viv-bin-mx6q-fb firmware-imx linux-headers-imx6-cubox-dt python2
+    pacman -S gstreamer gst-plugins-good gst-plugins-bad gst-plugins-base gst-libav gst-vaapi
+
+**Build and install**<br>
+
+On Hummingboard:
+
+    export PKG_CONFIG_PATH='/opt/fsl/lib/pkgconfig'
+    export LDFLAGS='-L/opt/fsl/lib'
+    export CPPFLAGS='-I/opt/fsl/include'
+    python2 ./waf configure --prefix=/usr --kernel-headers=/usr/include --egl-platform=fb
+    python2 waf build
+    python2 waf install
+
+### Raspberry Pi Camera usage
+***
+**Capturing**<br>
+
+preparation:<br>
+load virtual framebuffer driver and check fb number.
+
+    modprobe vfb_phymem
+
+example)
+
+    # ls -l /dev/fb*
+    crw-rw-rw- 1 root video 29, 0 Apr  5 08:28 /dev/fb0
+    crw-rw-rw- 1 root video 29, 1 Apr  5 08:28 /dev/fb1
+    # modprobe vfb_phymem
+    # ls -l /dev/fb*
+    crw-rw-rw- 1 root video 29, 0 Apr  5 08:28 /dev/fb0
+    crw-rw-rw- 1 root video 29, 1 Apr  5 08:28 /dev/fb1
+    crw-rw-rw- 1 root video 29, 2 Apr  5 08:29 /dev/fb2 <--- virtual framebuffer device
+Save in file:<br>
+```
+gst-launch-1.0 imxv4l2src capture-mode=0 capture-format=1 fps-n=30 ! \
+video/x-bayer,width=1280,height=960 ! queue ! \
+imxbayer fbnum=2 fbset=1 extbuf=1 red=1.15 green=1.0 blue=1.25 chrom=140 ! \
+video/x-raw,format=I420,width=1280,height=960 ! queue ! \
+imxvpuenc_h264 idr-interval=16 quant-param=20 ! h264parse ! mpegtsmux ! filesink location=testh264.mts sync=false
+```
+**note:**<br>
+Actual fps is under 30 when resolution is 1920x1080.
+
+parametors)
+
+    *capture-mode
+    Resolution setting.
+     - 0:1280x960
+     - 1:1280x720
+     - 2:1920x1080
+     - 3:640x480
+     - 4:1024x768
+     - 5:960x720
+    
+    *capture-format
+    Camera data format.
+     - 0:V4L2_PIX_FMT_YUV420
+     - 1:V4L2_PIX_FMT_SBGGR8(OV5647 use this format)
+    
+    *fps-n
+    FPS(15 or 30).
+    
+    *fbnum
+    Framebuffer device number(/dev/fbN).
+    
+    *fbset
+    Call ioctl(FBIOPUT_VSCREENINFO) before start capturing.
+    If you change resolution, must set "fbset=1".
+     - 0:not call ioctl
+     - 1:call ioctl
+    
+    *extbuf
+    Use OV5647 driver's extended buffer.
+    (commit:12e23959583adf5dbaac31b8ab09dc8c3a8328b5)
+    If you use imxbayer plugin with other camera driver, you must set "extbuf=0".
+     - 0:not use extended buffer
+     - 1:use extended buffer
+    
+    *red/green/blue
+    Color filter value.
+    
+    *chrom
+    Pre-filled V plane value for texture. It means almost the brightness.
+    (https://community.freescale.com/message/343739#343739)
+    
+Screen preview:<br>
+```
+gst-launch-1.0 imxv4l2src capture-mode=0 capture-format=1 fps-n=30 ! \
+video/x-bayer,width=1280,height=960 ! queue ! \
+imxbayer fbnum=0 extbuf=1 red=1.15 green=1.0 blue=1.25 chrom=140 ! \
+video/x-raw,format=I420,width=1280,height=960 ! filesink location=/dev/null sync=false
+```
+
+**note:**<br>
+Set real display's framebuffer number to fbnum and do not set fbset parametors.
 
 ***
 
-**Resolution setting**<br>
+**Resolution setting for other software(not support VIDIOC_S_PARM ioctl)**<br>
 1280x960:<br>
 ``
 echo 0 > /sys/bus/i2c/devices/0-0036/ov5647_mode
@@ -45,52 +155,12 @@ echo 3 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
 echo 4 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
-<br>**note:**<br>
-gstreamer-imx's option "capture-mode" doesn't work, because gstreamer-imx doesn't support bayer format camera censor.<br>
-So sysfs interface is necessary to change resolution.
-
+<br>960x720(default):<br>
+``
+echo 5 > /sys/bus/i2c/devices/0-0036/ov5647_mode
+``
 ***
 
-**Capturing**<br>
-Screen preview:<br>
-```
-gst-launch-1.0 v4l2src device="/dev/video0" ! video/x-bayer,width=1024,height=768,framerate=30/1 ! \
-queue ! bayer2rgb ! imxipuvideotransform ! fbdevsink
-```
-<br>
-**note:**<br>
-Set width/height/framerate parameter appropriately(framerate:15 or 30fps)
-
-<br>
-Save in file:<br>
-1024x768 or 640x480<br>
-```
-gst-launch-1.0 v4l2src device="/dev/video0" ! video/x-bayer,width=1024,height=768,framerate=30/1 ! \
-queue ! bayer2rgb ! imxipuvideotransform ! queue ! imxvpuenc_h264 idr-interval=16 ! h264parse ! \
-mpegtsmux ! filesink location=testh264.mts
-```
-<br><br>
-1280x960 or 1280x720<br>
-```
-gst-launch-1.0 v4l2src device="/dev/video0" ! video/x-bayer,width=1280,height=960,framerate=15/1 ! \
-queue ! bayer2rgb ! imxipuvideotransform ! queue ! video/x-raw,format=Y444,width=1280,height=960 ! \
-imxvpuenc_mjpeg ! avimux ! filesink location=test.avi
-```
-<br>
-**note:**<br>
-gstreamer-imx's element "imxipuvideotransform" has [issue on processing image larger than 1024x1024](https://github.com/Freescale/gstreamer-imx/issues/27).<br>
-Only Motion JPEG 15fps encoding works.<br>
-
-<br>
-1920x1080 or 1280x960 or 1280x720<br>
-```
-gst-launch-1.0 v4l2src device="/dev/video0" ! video/x-bayer,width=1920,height=1080,framerate=30/1 ! \
-queue ! bayer2rgb ! queue ! videoconvert ! queue ! imxvpuenc_h264 idr-interval=16 quant-param=15 ! \
-h264parse ! mpegtsmux ! filesink location=testh264.mts
-```
-**note:**<br>
-Actual fps is very low(if captured with 1280x720, a moderate fps is provided). Root cause is color conversion(bayer2rgb, videoconvert) bottleneck.
-***
 **reading/writing I2C registers**<br>
 Read a register by setting the register:
 ```
@@ -125,9 +195,11 @@ When a quant-param value is '0', video quality is the highest.<br>
 ### Link
 * [OV5647 data sheet](http://www.dragonwake.com/download/camera/ov5647/ov5647_full.pdf)
 * [Original patch set](https://community.freescale.com/message/348842#348842)
+* [VPU clock patch](https://community.freescale.com/thread/335603)
 * Other Freescale community threads
  - ["Some Experience When Enable MIPI Camera"](https://community.freescale.com/message/328301)
  - ["IPU - bayer pattern conversion"](https://community.freescale.com/thread/302769)
+ - ["How to insert GPU shading between camera capture and preview window"](https://community.freescale.com/thread/309817)
 * [GStreamer i.MX6 Pipelines](https://community.freescale.com/docs/DOC-93387)
 * ["[gst-imx] How to use gstreamer on the quad wandboard?"](http://archlinuxarm.org/forum/viewtopic.php?f=45&t=7848)
 * [gstreamer-imx repository](https://github.com/Freescale/gstreamer-imx)
@@ -139,3 +211,5 @@ When a quant-param value is '0', video quality is the highest.<br>
 * Other OV5647 driver implementations
  - [Android msm](https://android.googlesource.com/kernel/msm/+/android-msm-hammerhead-3.4-kk-fr2/drivers/media/platform/msm/camera_v1/ov5647_reg.c)
  - [linux-sunxi](http://dl.linux-sunxi.org/SDK/A80/A80_SDK_20140728_stripped/lichee/linux-3.4/drivers/media/video/sunxi-vfe/device/ov5647_mipi.c)
+* GPU shader code for demosaicing
+ - [Efficient, high-quality Bayer demosaic filtering on GPUs](http://graphics.cs.williams.edu/papers/BayerJGT09/)
