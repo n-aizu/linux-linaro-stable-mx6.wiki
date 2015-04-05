@@ -155,7 +155,7 @@ echo 3 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
 echo 4 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
-<br>960x720(default):<br>
+<br>960x720:<br>
 ``
 echo 5 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
