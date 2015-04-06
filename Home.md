@@ -35,7 +35,7 @@ Userland example:ArchLinux<br>
 
 **Install package**<br>
 
-    pacman -S gpu-viv-bin-mx6q-fb firmware-imx linux-headers-imx6-cubox-dt python2
+    pacman -S gpu-viv-bin-mx6q-fb firmware-imx linux-headers-imx6-cubox-dt python2 gcc pkg-config
     pacman -S gstreamer gst-plugins-good gst-plugins-bad gst-plugins-base gst-libav gst-vaapi
 
 **Build and install**<br>
