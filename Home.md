@@ -32,6 +32,7 @@ https://github.com/n-aizu/gstreamer-imx.git
 branch:picam
 <br>
 Userland example:ArchLinux<br>
+([Buildroot installation](Buildroot))
 
 **Install package**<br>
 
