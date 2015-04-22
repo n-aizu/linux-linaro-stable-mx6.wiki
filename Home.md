@@ -39,7 +39,7 @@ Userland example:ArchLinux<br>
     pacman -S gpu-viv-bin-mx6q-fb firmware-imx libfslvpuwrap linux-headers-imx6-cubox-dt python2 gcc pkg-config
     pacman -S gstreamer gst-plugins-good gst-plugins-bad gst-plugins-base gst-libav gst-vaapi
 
-**Build and install**<br>
+**Build, install and uninstall**<br>
 
 On Hummingboard:
 
@@ -49,6 +49,13 @@ On Hummingboard:
     python2 ./waf configure --prefix=/usr --kernel-headers=/usr/include --egl-platform=fb
     python2 waf build
     python2 waf install
+
+uninstall:
+
+    python2 waf uninstall
+
+**note:**<br>
+It is necessary to save configured source tree to uninstall.
 
 ### Raspberry Pi Camera usage
 **Capturing**<br>
@@ -70,17 +77,38 @@ example)
     crw-rw-rw- 1 root video 29, 2 Apr  5 08:29 /dev/fb2 <--- virtual framebuffer device
 Save in file:<br>
 ```
-gst-launch-1.0 imxv4l2src capture-mode=0 capture-format=1 fps-n=30 ! \
-video/x-bayer,width=1280,height=960 ! queue ! \
+gst-launch-1.0 imxv4l2src capture-mode=5 capture-format=1 fps-n=30 ! \
+video/x-bayer,width=960,height=720 ! queue ! \
 imxbayer fbnum=2 fbset=1 extbuf=1 red=1.15 green=1.0 blue=1.25 chrom=140 ! \
-video/x-raw,format=I420,width=1280,height=960 ! queue ! \
-imxvpuenc_h264 idr-interval=16 quant-param=20 ! h264parse ! mpegtsmux ! filesink location=testh264.mts sync=false
+video/x-raw,format=I420,width=960,height=720 ! queue ! \
+imxvpuenc_h264 idr-interval=16  quant-param=20 ! queue ! h264parse ! mpegtsmux ! filesink location=testh264.mts sync=false
 ```
 **note:**<br>
 Set width/height parametor appropriately(supported width/height are shown below).<br>
+
+If you are going to capture a high-resolution(width >= 1024) video, you should use imxbayer1sthalf/imxbayer2ndhalf plugins.
+
+```
+gst-launch-1.0 imxv4l2src capture-mode=2 capture-format=1 fps-n=30 queue-size=10 ! \
+video/x-bayer,width=1920,height=1080 ! queue ! \
+imxbayer1sthalf fbnum=2 fbset=1 extbuf=1 red=1.15 green=1.0 blue=1.25 chrom=140 ! queue ! \
+imxbayer2ndhalf fbnum=2 ! queue ! \
+video/x-raw,format=I420,width=1920,height=1080 ! queue ! \
+imxvpuenc_h264 idr-interval=16  quant-param=20 ! queue ! h264parse ! mpegtsmux ! filesink location=testh264.mts sync=false
+```
+
+**note:**<br>
+These plugins are very tricky and ugly implementation.<br>
+It is necessary to use imxbayer1sthalf and imxbayer2ndhalf together.<br>
+And It is necessary to link imxbayer1sthalf and imxbayer2ndhalf with queue element.<br>
+Other usage is not allowed.<br>
+
+These plugins uses memory wastefully. <br>
+If you uses these plugins, caputuring latency increases but fps improves.<br>
+
 Actual fps is under 30 when resolution is 1920x1080.
 
-parametors)
+**parametors**
 
     *capture-mode
     Resolution setting.
@@ -90,6 +118,7 @@ parametors)
      - 3:640x480
      - 4:1024x768
      - 5:960x720
+     - 6:640x480(narrow angle of view)
     
     *capture-format
     Camera data format.
@@ -160,6 +189,10 @@ echo 4 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
 echo 5 > /sys/bus/i2c/devices/0-0036/ov5647_mode
 ``
+<br>640x480(narrow angle of view):<br>
+``
+echo 6 > /sys/bus/i2c/devices/0-0036/ov5647_mode
+``
 ***
 
 **reading/writing I2C registers**<br>
@@ -190,6 +223,10 @@ It is reported that there is camera module which doesn't work on HummingBoard.<b
 **imxvpuenc_h264 video quality**<br>
 gstreamer-imx's element imxvpuenc_h264 has "quant-param" option. This option controls video quality and data size.<br>
 When a quant-param value is '0', video quality is the highest.<br>
+An alternative option to modify quality is "bitrate". The unit of this option is KiB.<br>
+```
+imxvpuenc_h264 idr-interval=16 bitrate=16384
+```
 
 ***
 
