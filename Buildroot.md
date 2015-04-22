@@ -50,7 +50,7 @@ index 0000000..6bdbb6c
 +	  The software as a whole is currently in beta stage.
 diff --git a/package/gstreamer1/gst1-imx/gst1-imx.mk b/package/gstreamer1/gst1-imx/gst1-imx.mk
 new file mode 100644
-index 0000000..e1a4d25
+index 0000000..8ccd67a
 --- /dev/null
 +++ b/package/gstreamer1/gst1-imx/gst1-imx.mk
 @@ -0,0 +1,52 @@
@@ -60,7 +60,7 @@ index 0000000..e1a4d25
 +#
 +################################################################################
 +
-+GST1_IMX_VERSION = 3ad82ea4b54162c1c42115c7d29742c58cd69dfa
++GST1_IMX_VERSION = picam-0.10.12
 +GST1_IMX_SITE = $(call github,n-aizu,gstreamer-imx,$(GST1_IMX_VERSION))
 +
 +GST1_IMX_LICENSE = LGPLv2+
@@ -106,5 +106,4 @@ index 0000000..e1a4d25
 +endef
 +
 +$(eval $(generic-package))
-
 ```
